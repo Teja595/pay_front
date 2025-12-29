@@ -86,27 +86,29 @@ export default function UploadPage({ onUploadComplete }) {
           </p>
 
           <div
-            style={{
-              width: "100%",
-              height: "25px",
+  style={{
+    width: "100%",
+    height: "25px",
               background: "#eee",
-              borderRadius: "4px",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                width: `${progress.percent}%`,
-                height: "100%",
-                background: "blue",
-                color: "white",
-                textAlign: "center",
-                lineHeight: "25px",
-              }}
-            >
-              {progress.percent}%
-            </div>
-          </div>
+    borderRadius: "4px",
+    overflow: "hidden",
+  }}
+>
+  <div
+    style={{
+      width: `${progress.percent}%`,
+      height: "100%",
+      backgroundColor: progress.status === "completed" ? "green" : "blue",
+      color: "white",
+      textAlign: "center",
+      lineHeight: "25px",
+      transition: "width 0.5s ease-in-out",
+    }}
+  >
+    {progress.percent}%
+  </div>
+</div>
+
         </div>
       )}
     </div>

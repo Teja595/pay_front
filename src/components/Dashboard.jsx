@@ -11,6 +11,9 @@ export default function Dashboard({ batchId }) {
   const [hasMore, setHasMore] = useState(true);
   const [cursorStack, setCursorStack] = useState([]);
   const [currentCursor, setCurrentCursor] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
+
   const [stats, setStats] = useState({
     total: 0,
     auto_matched: 0,
@@ -19,28 +22,42 @@ export default function Dashboard({ batchId }) {
     confirmed: 0,
   });
 
-  const fetchTransactions = async (cursor = null, status = statusFilter) => {
-    setLoading(true);
-    let url = `${BACKEND_URL}/api/reconciliation/${batchId}/transactions?limit=50`;
-    if (cursor) url += `&cursor=${cursor}`;
-    if (status !== "all") url += `&status=${status}`;
+const fetchTransactions = async (cursor = null, status = statusFilter, search = searchQuery) => {
+  setLoading(true);
+  let url = `${BACKEND_URL}/api/reconciliation/${batchId}/transactions?limit=50`;
+  if (cursor) url += `&cursor=${cursor}`;
+  if (status !== "all") url += `&status=${status}`;
+  if (search) url += `&search=${encodeURIComponent(search)}`;
 
-    const res = await fetch(url);
-    const data = await res.json();
+  const res = await fetch(url);
+  const data = await res.json();
 
-    setTransactions(data.items);
-    setNextCursor(data.next_cursor);
-    setHasMore(data.has_more);
-    setStats(data.stats); // backend must provide stats object
-    setLoading(false);
-  };
+  setTransactions(data.items|| []);
+  setNextCursor(data.next_cursor);
+  setHasMore(data.has_more);
+  setStats(data.stats);
+  setLoading(false);
+};
+useEffect(() => {
+  const handler = setTimeout(() => {
+    setDebouncedSearch(searchQuery);
+  }, 300); // wait 300ms after typing stops
 
-  useEffect(() => {
-    if (!batchId) return;
-    setCursorStack([]);
-    setCurrentCursor(null);
-    fetchTransactions(null, statusFilter);
-  }, [batchId, statusFilter]);
+  return () => clearTimeout(handler);
+}, [searchQuery]);
+
+// fetch whenever debouncedSearch changes
+useEffect(() => {
+  fetchTransactions(null, statusFilter, debouncedSearch);
+}, [debouncedSearch, statusFilter]);
+
+
+useEffect(() => {
+  if (!batchId) return;
+  setCursorStack([]);
+  setCurrentCursor(null);
+  fetchTransactions(null, statusFilter, searchQuery);
+}, [batchId, statusFilter]);
 
   const handleNext = () => {
     if (!hasMore || !nextCursor) return;
@@ -109,7 +126,18 @@ export default function Dashboard({ batchId }) {
           )
         )}
       </div>
-
+{/* Search Bar */}
+<div style={{ marginBottom: "15px" }}>
+  <input
+    type="text"
+    placeholder="Search transactions..."
+    value={searchQuery}
+    onChange={(e) => {
+      setSearchQuery(e.target.value)
+    }}
+    style={{ padding: "5px", width: "300px" }}
+  />
+</div>
       {/* Transaction Table */}
       <table border="1" cellPadding="5" cellSpacing="0">
         <thead>
@@ -141,6 +169,8 @@ export default function Dashboard({ batchId }) {
           )}
         </tbody>
       </table>
+
+
 
       {/* Pagination */}
       <div style={{ marginTop: "12px", display: "flex", gap: "10px" }}>
